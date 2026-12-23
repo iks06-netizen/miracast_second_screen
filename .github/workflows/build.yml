@@ -15,6 +15,16 @@ jobs:
       - name: Accept SDK licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null || true
 
+      - name: GStreamer
+        run: |
+          V=1.28.10
+          GST=$HOME/gstreamer_android
+          mkdir -p $GST
+          curl -sSfL https://gstreamer.freedesktop.org/data/pkg/android/$V/gstreamer-1.0-android-universal-$V.tar.xz | tar -xJ -C $GST
+          ls $GST
+          grep -rlI gstreamer_android app | xargs -r sed -i -E 's#[Ee]\\?:[\\/]+gstreamer_android#'"$GST"'#g'
+          grep -rnI "$GST" app
+
       - name: Build APKs
         run: |
           for p in app xposed_hook; do
