@@ -21,31 +21,22 @@ jobs:
           GST=$HOME/gstreamer_android
           mkdir -p $GST
           curl -sSfL https://gstreamer.freedesktop.org/data/pkg/android/$V/gstreamer-1.0-android-universal-$V.tar.xz | tar -xJ -C $GST
-          ls $GST
           grep -rlI gstreamer_android app | xargs -r sed -i -E 's#[Ee]\\?:[\\/]+gstreamer_android#'"$GST"'#g'
-          grep -rnI "$GST" app
 
       - name: Build APKs
         run: |
           for p in app xposed_hook; do
-            echo "== $p"; ls -la $p
-            cd $p
-            if [ -f gradlew ]; then
-              bash gradlew assembleDebug
-            else
-              url=$(grep distributionUrl gradle/wrapper/gradle-wrapper.properties | cut -d= -f2- | tr -d '\\\r')
-              curl -sSfL "$url" -o /tmp/$p.zip
-              unzip -q /tmp/$p.zip -d /tmp/gradle-$p
-              /tmp/gradle-$p/*/bin/gradle assembleDebug
-            fi
-            cd ..
+            (cd $p && bash gradlew assembleDebug)
           done
-          echo "== APKs"; find . -name "*.apk"
-          echo "== module"; find module
+
+      - name: Montar modulo
+        run: |
+          P=module/system/priv-app
+          cp app/app/build/outputs/apk/debug/app-debug.apk $P/wfd_sink_app_d627/wfd_sink_app_d627.apk
+          cp xposed_hook/app/build/outputs/apk/debug/app-debug.apk $P/wfd_xposed_comp_mod_d32/wfd_xposed_comp_mod_d32.apk
+          sed -i 's/\r$//' module/module.prop module/sepolicy.rule module/service.sh module/system/bin/*.sh
 
       - uses: actions/upload-artifact@v4
         with:
-          name: miracast
-          path: |
-            **/*.apk
-            module/
+          name: wfd-magisk-module
+          path: module/
