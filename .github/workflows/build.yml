@@ -15,8 +15,17 @@ jobs:
       - name: Accept SDK licenses
         run: |
           yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses || true
+      - name: Install Gradle
+        run: sudo apt-get update && sudo apt-get install -y gradle
       - name: Build APKs
-        run: chmod +x ./gradlew && ./gradlew :app:assembleDebug :xposed_hook:assembleDebug
+        run: |
+          ls -la
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew :app:assembleDebug :xposed_hook:assembleDebug
+          else
+            gradle :app:assembleDebug :xposed_hook:assembleDebug
+          fi
       - name: Pack Magisk module
         run: (cd module && zip -r ../miracast-module.zip .)
       - uses: actions/upload-artifact@v4
